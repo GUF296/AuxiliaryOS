@@ -48,6 +48,7 @@ static void bootmenu_ui_interaction(lv_event_t*event){
 	bootmenu_ui*ui=lv_event_get_user_data(event);
 	if(!ui)return;
 	ui->chosen=true;
+	ui->boot_requested=false;
 	bootmenu_ui_cancel_countdown(ui);
 }
 
@@ -349,6 +350,18 @@ static void bootmenu_ui_build(bootmenu_ui*ui){
 	lv_obj_add_event_cb(ui->boot_button,bootmenu_ui_interaction,LV_EVENT_PRESSED,ui);
 }
 
+/* A detected Windows entry has a volume-qualified ID. Wait if its choice is ambiguous. */
+static size_t bootmenu_windows_index(const bootmenu_list*list){
+	size_t found=list->count;
+	for(size_t index=0;index<list->count;index++){
+		const bootmenu_entry*entry=&list->entries[index];
+		if(entry->action!=BOOTMENU_ACTION_EFI||strcmp(entry->backend,"UEFI")||strncmp(entry->id,"windows:",8))continue;
+		if(found!=list->count)return list->count;
+		found=index;
+	}
+	return found;
+}
+
 static size_t bootmenu_ui_find(const bootmenu_ui*ui,const char*id){
 	for(size_t index=0;id&&index<ui->list.count;index++)
 		if(!strcmp(ui->list.entries[index].id,id))return index;
@@ -386,7 +399,15 @@ static void bootmenu_ui_on_entries(int bus,int sub,const ipcbus_message*message,
 		return;
 	}
 	bootmenu_ui_set_empty(ui,!ui->list.count);
-	index=bootmenu_ui_find(ui,ui->chosen?selected:ui->default_id);
+	if(!ui->app&&!ui->chosen&&!strcmp(ui->default_id,"windows")){
+		index=bootmenu_windows_index(&ui->list);
+		if(index==ui->list.count){
+			bootmenu_ui_cancel_countdown(ui);
+			ui->boot_requested=false;
+			index=0;
+		}else if(!ui->countdown&&!ui->boot_requested&&!ui->booting)
+			bootmenu_ui_start_countdown(ui,ui->timeout);
+	}else index=bootmenu_ui_find(ui,ui->chosen?selected:ui->default_id);
 	bootmenu_ui_mark(ui,index);
 	if(focus_card&&ui->list.count)lv_group_focus_obj(ui->cards[index]);
 	if(ui->countdown)bootmenu_ui_update_countdown(ui);
@@ -468,6 +489,7 @@ static void bootmenu_ui_boot(bootmenu_ui*ui){
 	if(ui->booting||ui->selected>=ui->list.count)return;
 	bootmenu_ui_cancel_countdown(ui);
 	entry=&ui->list.entries[ui->selected];
+	ui->chosen=true; /* An EFI error must leave the menu available for recovery. */
 	if(entry->action==BOOTMENU_ACTION_CONTINUE){
 		bootmenu_ui_continue(ui);
 		return;
@@ -571,7 +593,7 @@ int bootmenu_ui_run(bootmenu_ui*ui){
 	if((bus=gui_bus())<0||(ui->entries_watch=ipcbus_watch_property(
 		bus,BOOTMGR_BUS_PATH,BOOTMGR_ENTRIES,bootmenu_ui_on_entries,ui
 	))<0)fprintf(stderr,"bootmenu: watch %s: %s\n",BOOTMGR_BUS_PATH,strerror(errno));
-	if(!ui->app)bootmenu_ui_start_countdown(ui,ui->timeout);
+	if(!ui->app&&strcmp(ui->default_id,"windows"))bootmenu_ui_start_countdown(ui,ui->timeout);
 	ui->running=true;
 	/* A bounded poll: the countdown and the buttons only raise flags handled here. */
 	while(ui->running){

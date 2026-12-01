@@ -32,7 +32,7 @@ static void bootmenu_usage(const char*name){
 		"  -D, --default=ID     entry selected at first (default: %s)\n"
 		"  -l, --list           print the entries bootmgrd offers and exit\n"
 		"  -h, --help           display this help and exit\n",
-		name,BOOTMENU_DEFAULT_TIMEOUT,BOOTMENU_ID_AUXILIARYOS
+		name,BOOTMENU_DEFAULT_TIMEOUT,"windows at startup"
 	);
 }
 
@@ -108,7 +108,7 @@ int main(int argc,char**argv){
 	};
 	bootmenu_ui ui={
 		.timeout=BOOTMENU_DEFAULT_TIMEOUT,
-		.default_id=BOOTMENU_ID_AUXILIARYOS,
+		.default_id=NULL,
 		.entries_watch=-1,
 		.shown_watch=-1,
 	};
@@ -137,6 +137,7 @@ int main(int argc,char**argv){
 	}
 	if(optind!=argc)goto usage;
 	if(startup&&bootmenu_already_shown())return 0;
+	if(!ui.default_id)ui.default_id=startup?"windows":BOOTMENU_ID_AUXILIARYOS;
 	if(!startup)ui.timeout=-1;
 	setvbuf(stderr,NULL,_IONBF,0);
 	(void)textdomain("bootmenu");
