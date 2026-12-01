@@ -12,7 +12,8 @@
 /* The QGPI _UID names a hardware QUP block, not an index of enabled nodes. */
 bool gpi_block_number(const void*fdt,int node,size_t*block){
 	uint64_t base;
-	if(!acpi_dt_compatible_contains(fdt,0,"sm8750")||!acpi_dt_is_compatible(fdt,node,"qcom,sm8750-gpi-dma")||
+	if(!acpi_dt_is_sm8750(fdt)||
+		!(acpi_dt_is_compatible(fdt,node,"qcom,sm8750-gpi-dma")||acpi_dt_is_compatible(fdt,node,"qcom,gpi-dma"))||
 		acpi_dt_get_reg(fdt,node,0,&base,NULL))return false;
 	switch(base){
 		case 0x00a00000:*block=1;return true;

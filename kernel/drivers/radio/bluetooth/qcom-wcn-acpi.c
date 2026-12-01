@@ -16,7 +16,6 @@
 #define BLUETOOTH_FIRMWARE_DEP "\\_SB.SOCP"
 #define BLUETOOTH_PMU_SUPPLY "vddaon-supply"
 #define BLUETOOTH_ENABLE_GPIO "bt-enable-gpios"
-#define BLUETOOTH_PMIC_GPIO "qcom,spmi-gpio"
 
 
 /* The supply is a regulator of the WCN power sequencer: pmu/regulators/ldo. */
@@ -58,7 +57,7 @@ static bool bluetooth_add_enable(aml_bytes*resources,acpi_dt_context*context,con
 	if(controller<0)return false;
 	pin=fdt32_to_cpu(cells[1]);
 	flags=fdt32_to_cpu(cells[2]);
-	if(acpi_dt_is_compatible(fdt,controller,BLUETOOTH_PMIC_GPIO)){
+	if(spmi_is_pmic_gpio(fdt,controller)){
 		pmic=acpi_dt_parent(fdt,controller);
 		if(pmic<0)return false;
 		sid=fdt_getprop(fdt,pmic,"reg",&length);

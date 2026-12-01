@@ -62,7 +62,7 @@ static int geni_find_console(const void*fdt,acpi_dt_console*console){
 #define UART_WRAPPER_COMPATIBLE "qcom,geni-se-qup"
 
 #define QUP_UART_COMPATIBLE "qcom,geni-uart"
-#define QUP_UART_PART "sm8750"
+#define QUP_UART_VENDOR_COMPATIBLE "qcom,msm-geni-serial-hs"
 #define QUP_UART_HID "QCOMF18B"
 #define QUP_UART_SE_PER_QUP 8
 #define QUP_UART_SE_STRIDE 0x4000
@@ -152,7 +152,7 @@ static void qup_uart_add(aml_bytes*scope,acpi_dt_context*context,int node){
 	aml_bytes device,resources;
 	char name[5],text[24];
 	size_t block,engine;
-	if(!acpi_dt_compatible_contains(context->fdt,fdt_path_offset(context->fdt,"/"),QUP_UART_PART))return;
+	if(!acpi_dt_is_sm8750(context->fdt))return;
 	if(!qup_uart_engine(context->fdt,node,&block,&engine)){
 		acpi_dt_warn("%s has no serial engine number; not published",fdt_get_name(context->fdt,node,NULL));
 		return;
@@ -186,7 +186,8 @@ static void uart_add(aml_bytes*scope,acpi_dt_context*context,int node,size_t ind
 	char path[ACPI_NAMESPACE_PATH_MAX];
 	const acpi_dt_console*console=&context->console;
 	bool is_console=context->has_console&&node==console->node;
-	if(!is_console&&acpi_dt_is_compatible(context->fdt,node,QUP_UART_COMPATIBLE)){
+	if(!is_console&&(acpi_dt_is_compatible(context->fdt,node,QUP_UART_COMPATIBLE)||
+		acpi_dt_is_compatible(context->fdt,node,QUP_UART_VENDOR_COMPATIBLE))){
 		qup_uart_add(scope,context,node);
 		return;
 	}

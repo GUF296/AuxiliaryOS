@@ -517,6 +517,13 @@ static const struct{
 	{"qcom,pmr735d-gpio",2},
 };
 
+bool spmi_is_pmic_gpio(const void*fdt,int node){
+	if(acpi_dt_is_compatible(fdt,node,PM01_GPIO_COMPATIBLE))return true;
+	for(size_t i=0;i<ARRAY_SIZE(pm01_gpio_pins);i++)
+		if(acpi_dt_is_compatible(fdt,node,pm01_gpio_pins[i].compatible))return true;
+	return false;
+}
+
 static uint32_t pm01_gpio_count(const void*fdt,int node){
 	int length;
 	const uint32_t*cells=fdt_getprop(fdt,node,"gpio-ranges",&length);
@@ -533,7 +540,7 @@ static void pm01_collect_node(
 	pm01_periph*entry;
 	uint64_t base;
 	int length;
-	if(acpi_dt_is_compatible(fdt,node,PM01_GPIO_COMPATIBLE)&&!acpi_dt_get_integer(fdt,node,"reg",&base)){
+	if(spmi_is_pmic_gpio(fdt,node)&&!acpi_dt_get_integer(fdt,node,"reg",&base)){
 		uint32_t pins=pm01_gpio_count(fdt,node);
 		if(pins){
 			for(uint32_t i=0;i<pins;i++){
@@ -700,7 +707,7 @@ static bool spmi_button_line(const acpi_dt_context*context,int node,uint16_t*pin
 	gpio=acpi_dt_node_by_phandle(fdt,fdt32_to_cpu(cells[0]));
 	if(gpio<0)return false;
 	line=fdt32_to_cpu(cells[1]);
-	if(acpi_dt_is_compatible(fdt,gpio,PM01_GPIO_COMPATIBLE)){
+	if(spmi_is_pmic_gpio(fdt,gpio)){
 		pmic=acpi_dt_parent(fdt,gpio);
 		if(pmic<0)return false;
 		sid=fdt_getprop(fdt,pmic,"reg",&length);

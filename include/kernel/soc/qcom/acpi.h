@@ -13,6 +13,11 @@ typedef struct dsdt_rpmh_rail_id{
 extern const driver_acpi_ops qcom_bluetooth_acpi;
 extern bool dsdt_rpmh_rail(const void*fdt,int regulator,dsdt_rpmh_rail_id*rail);
 extern bool dsdt_rpmh_initial_mode(const void*fdt,int regulator,uint64_t*mode);
+static inline bool acpi_dt_is_sm8750(const void*fdt){
+	return acpi_dt_compatible_contains(fdt,0,"sm8750")||acpi_dt_is_compatible(fdt,0,"qcom,sun");
+}
+
+extern bool spmi_is_pmic_gpio(const void*fdt,int node);
 extern bool gpi_block_number(const void*fdt,int node,size_t*block);
 extern bool gpi_dma_engine(const void*fdt,const uint32_t*dmas,int length,size_t*block,uint32_t*engine);
 extern bool dsdt_add_supply_ready(aml_bytes*device,const void*fdt,int node,const char*const*supplies,size_t count);
